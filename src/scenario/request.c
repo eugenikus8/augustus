@@ -19,7 +19,7 @@
 
 #define REQUESTS_ARRAY_SIZE_STEP 16
 
-#define REQUESTS_STRUCT_SIZE_CURRENT (7 * sizeof(int16_t) + 5 * sizeof(uint16_t) + 6 * sizeof(uint8_t))
+#define REQUESTS_STRUCT_SIZE_CURRENT (8 * sizeof(int16_t) + 5 * sizeof(uint16_t) + 6 * sizeof(uint8_t))
 
 static array(scenario_request) requests;
 
@@ -27,6 +27,7 @@ static void new_request(scenario_request *request, unsigned int index)
 {
     request->id = index;
     request->resource = REQUESTS_DEFAULT_RESOURCE;
+    request->random_resource = REQUESTS_DEFAULT_RESOURCE;
     request->amount.min = REQUESTS_DEFAULT_AMOUNT_MIN;
     request->amount.max = REQUESTS_DEFAULT_AMOUNT_MAX;
     request->deadline_years = REQUESTS_DEFAULT_DEADLINE_YEARS;
@@ -44,6 +45,7 @@ static int request_in_use(const scenario_request *request)
 static void make_request_visible_and_send_message(scenario_request *request)
 {
     if (request->resource >= RESOURCE_RANDOM && request->resource <= RESOURCE_RANDOM_GOODS) {
+        request->random_resource = request->resource;
         request->resource = city_resource_resolve_random(request->resource);
         if (request->resource == RESOURCE_NONE) {
             log_error("Could not select a random resource for emperor request.", 0, 0);
@@ -113,6 +115,9 @@ static void schedule_request_again(scenario_request *request)
 {
     if (request->repeat.times == 0) {
         return;
+    }
+    if (request->random_resource >= RESOURCE_RANDOM && request->random_resource <= RESOURCE_RANDOM_GOODS) {
+        request->resource = request->random_resource;
     }
     int base_year = game_time_year() - scenario_property_start_year();
     request->year = base_year + random_between_from_stdlib(request->repeat.interval.min, request->repeat.interval.max);
@@ -249,6 +254,7 @@ void scenario_request_update(const scenario_request *request)
 {
     scenario_request *base_request = array_item(requests, request->id);
     *base_request = *request;
+    base_request->random_resource = request->resource;
     array_trim(requests);
 }
 
@@ -265,6 +271,7 @@ void scenario_request_remap_resource(void)
     array_foreach(requests, request)
     {
         request->resource = resource_remap(request->resource);
+        request->random_resource = resource_remap(request->random_resource);
     }
 }
 
@@ -388,6 +395,7 @@ static void request_save(buffer *list, const scenario_request *request)
 {
     buffer_write_i16(list, request->year);
     buffer_write_i16(list, request->resource);
+    buffer_write_i16(list, request->random_resource);
     buffer_write_u16(list, request->amount.min);
     buffer_write_u16(list, request->amount.max);
     buffer_write_u16(list, request->amount.requested);
@@ -426,6 +434,11 @@ static void request_load(buffer *list, scenario_request *request, int version)
 {
     request->year = buffer_read_i16(list);
     request->resource = resource_remap(buffer_read_i16(list));
+    if (version > SCENARIO_LAST_NO_RANDOM_REQUEST_RESOURCE) {
+        request->random_resource = resource_remap(buffer_read_i16(list));
+    } else {
+        request->random_resource = request->resource;
+    }
     request->amount.min = buffer_read_u16(list);
     if (version > SCENARIO_LAST_STATIC_ORIGINAL_DATA) {
         request->amount.max = buffer_read_u16(list);
