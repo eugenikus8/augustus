@@ -652,6 +652,14 @@ int building_repair_at(int grid_offset)
     if (!b) {
         return 0;
     }
+
+    // If the building is not on this location then this builing is not the destroyed building.
+    // The actual destroyed building data is then already lost.
+    if (!building_occupies_grid(b, grid_offset))  {
+        city_warning_show(WARNING_REPAIR_IMPOSSIBLE, NEW_WARNING_SLOT);
+        return 0;
+    }
+
     if (b->type == BUILDING_BURNING_RUIN && building_is_still_burning(b)) {
         city_warning_show(WARNING_REPAIR_BURNING, NEW_WARNING_SLOT);
         return 0;
@@ -721,10 +729,10 @@ int building_repair_at(int grid_offset)
         aqueduct = 1;
         // aqueduct placement relies on routing
         map_routing_update_land(); // updating routing after preparing the terrain
-        success =  building_construction_place_aqueduct(0, x, y, x, y, &cost, 0);
+        success = building_construction_place_aqueduct(0, x, y, x, y, &cost, 0);
         if (success) {
             restore_aqueduct_crossing(grid_offset, crossing);
-            map_tiles_update_region_aqueducts(x-1, y-1, x+1, y+1);
+            map_tiles_update_region_aqueducts(x - 1, y - 1, x + 1, y + 1);
             // routing is not updated in building_construction_place_aqueduct
             map_routing_update_land(); // updating routing after successful placement
         }
@@ -793,6 +801,28 @@ int building_repair_at(int grid_offset)
     return full_cost;
 }
 
+int building_occupies_grid(building *b, int grid_offset)
+{
+    if (!b) {
+        return 0;
+    } else if (building_properties_for_type(b->type)->shared) {
+        return 1;
+    }
+
+    int x = map_grid_offset_to_x(grid_offset);
+    int y = map_grid_offset_to_y(grid_offset);
+    int x_min = b->x;
+    int y_min = b->y;
+    int x_max = x_min + b->size;
+    int y_max = y_min + b->size;
+
+    if (x < x_min || x >= x_max || y < y_min || y >= y_max) {
+        return 0;
+    }
+
+    return 1;
+}
+
 void building_update_state(void)
 {
     int land_recalc = 0;
@@ -810,7 +840,7 @@ void building_update_state(void)
         }
 
         // patch the phantom bridge entry in the buildings array after a bridge deletion
-        if ((b->type == BUILDING_LOW_BRIDGE || b->type == BUILDING_SHIP_BRIDGE)
+        if ((b->type == BUILDING_LOW_BRIDGE || b->type == BUILDING_SHIP_BRIDGE) 
             && (b->state == BUILDING_STATE_IN_USE || b->state == BUILDING_STATE_MOTHBALLED)
             && (map_building_at(b->grid_offset) != b->id)) {
                 b->state = BUILDING_STATE_UNUSED;
@@ -850,11 +880,6 @@ void building_update_state(void)
             // building_delete(b); // keep the rubbled building as a reference for reconstruction
             if (b->type == BUILDING_BURNING_RUIN && b->grid_offset != b->data.rubble.og_grid_offset) {
                 // but still delete extra ruin buildings that destroy_on_fire created
-                building_delete(b);
-            }
-
-            // monuments clear
-            if (building_monument_is_limited(b->type) || building_monument_is_unfinished_monument(b)) {
                 building_delete(b);
             }
 

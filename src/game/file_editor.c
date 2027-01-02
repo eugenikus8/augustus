@@ -143,8 +143,6 @@ static void prepare_map_for_editing(int is_resize)
     map_tiles_update_all_earthquake();
     map_tiles_update_all_rocks();
     map_tiles_update_all_hills();
-    map_tiles_update_all_empty_land();
-    map_tiles_update_all_meadow();
     map_tiles_update_all_rubble();
     map_tiles_update_all_roads();
     map_tiles_update_all_highways();
@@ -159,6 +157,10 @@ static void prepare_map_for_editing(int is_resize)
     if (!is_resize) {
         map_bridge_recalculate_buildings_from_sprites();
         map_natives_init_editor();
+        // Update tiles with empty land or meadow last: map_tiles_update_all_empty_land clears all tiles
+        // with TERRAIN_BUILDING which don't have a building on them yet
+        map_tiles_update_all_empty_land();
+        map_tiles_update_all_meadow();
         map_routing_update_all();
 
         scenario_editor_set_as_saved();
