@@ -149,6 +149,17 @@ static unsigned int clear_land_confirmed(int x_start, int y_start, int x_end, in
                 continue;
             }
 
+            // Tile points to a building record that no longer exists: just drop the reference
+            if (map_terrain_is(grid_offset, TERRAIN_BUILDING) && !map_is_bridge(grid_offset) &&
+                building_get(map_building_at(grid_offset))->state == BUILDING_STATE_UNUSED) {
+                map_terrain_remove(grid_offset, TERRAIN_BUILDING);
+                map_building_set(grid_offset, 0);
+                map_property_clear_multi_tile_xy(grid_offset);
+                map_property_set_multi_tile_size(grid_offset, 1);
+                map_property_mark_draw_tile(grid_offset);
+                items_placed++;
+            }
+
             if (map_terrain_is(grid_offset, TERRAIN_BUILDING) && is_shared_building_at(grid_offset)) {
 
                 building *b = building_get(map_building_at(grid_offset));
