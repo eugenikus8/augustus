@@ -5,6 +5,7 @@
 #include "input/mouse.h"
 
 void window_building_depot_init_main(int building_id);
+int window_building_depot_get_building_id(void);
 void window_building_depot_init_resource_selection(void);
 void window_building_depot_init_storage_selection(building_info_context *c);
 

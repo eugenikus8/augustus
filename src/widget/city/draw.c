@@ -808,6 +808,22 @@ static void draw_top(int x, int y, int grid_offset)
     }
 }
 
+static int get_figure_highlight(const figure *f)
+{
+    // the storage overlay only shows the carts of the selected depot
+    if (draw_context.overlay->type == OVERLAY_STORAGES && f->type == FIGURE_DEPOT_CART_PUSHER) {
+        return FIGURE_HIGHLIGHT_GREEN;
+    }
+    return f->formation_id > 0 && f->formation_id == draw_context.highlighted_formation;
+}
+
+// draws the depot carts again after all buildings, so that they are not hidden behind them
+static int show_cart_above_buildings(const figure *f)
+{
+    return draw_context.overlay->type == OVERLAY_STORAGES && f->type == FIGURE_DEPOT_CART_PUSHER &&
+        !f->is_ghost && config_get(CONFIG_UI_HIGHLIGHT_SELECTED_BUILDING);
+}
+
 static void draw_figures(int x, int y, int grid_offset)
 {
     unsigned int figure_id = map_figure_at(grid_offset);
@@ -818,7 +834,7 @@ static void draw_figures(int x, int y, int grid_offset)
                 city_draw_selected_figure(f, x, y, draw_context.scale, draw_context.selected_figure_coord);
             }
         } else if (!f->is_ghost && (!draw_context.overlay->show_figure || draw_context.overlay->show_figure(f))) {
-            int highlight = f->formation_id > 0 && f->formation_id == draw_context.highlighted_formation;
+            int highlight = get_figure_highlight(f);
             city_draw_figure(f, x, y, draw_context.scale, highlight);
         }
         figure_id = f->next_figure_id_on_same_tile;
@@ -1219,8 +1235,9 @@ static void draw_elevated_figures(int x, int y, int grid_offset)
 
         if ((!draw_context.overlay->show_figure || draw_context.overlay->show_figure(f)) &&
             ((f->use_cross_country && !f->is_ghost && !f->dont_draw_elevated)
-            || (f->height_adjusted_ticks && f->building_id != draw_context.selected_building_id))) {
-            int highlight = f->formation_id > 0 && f->formation_id == draw_context.highlighted_formation;
+            || (f->height_adjusted_ticks && f->building_id != draw_context.selected_building_id)
+            || show_cart_above_buildings(f))) {
+            int highlight = get_figure_highlight(f);
             city_draw_figure(f, x, y, draw_context.scale, highlight);
         } else if (f->building_id == draw_context.selected_building_id) { // Figure originates from selected building
             if (config_get(CONFIG_UI_SHOW_ROAMING_PATH)) {
@@ -1382,7 +1399,9 @@ void city_draw(int selected_figure_id, pixel_coordinate *figure_coord, const map
             draw_figures,
             draw_animation
         );
-        if (draw_context.overlay->draw_layer) {
+        // storage numbers go on top of the figures, so they are drawn last
+        int draw_layer_last = draw_context.overlay->type == OVERLAY_STORAGES;
+        if (draw_context.overlay->draw_layer && !draw_layer_last) {
             city_view_foreach_valid_map_tile(draw_overlay);
         }
         if (!selected_figure_id) {
@@ -1396,6 +1415,9 @@ void city_draw(int selected_figure_id, pixel_coordinate *figure_coord, const map
             draw_hippodrome_ornaments,
             0
         );
+        if (draw_context.overlay->draw_layer && draw_layer_last) {
+            city_view_foreach_valid_map_tile(draw_overlay);
+        }
     } else {
         city_view_foreach_valid_map_tile(deletion_draw_terrain_top);
         city_view_foreach_valid_map_tile(deletion_draw_figures_animations);

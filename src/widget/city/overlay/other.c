@@ -33,6 +33,7 @@
 #include "translation/translation.h"
 #include "widget/city/draw.h"
 #include "widget/city/highway.h"
+#include "window/building/depot.h"
 
 #include <stdio.h>
 
@@ -1106,12 +1107,19 @@ const city_overlay *city_overlay_for_logistics(void)
     return &overlay;
 }
 
+// only the carts of the depot whose window is open
+static int show_figure_storages(const figure *f)
+{
+    return f->type == FIGURE_DEPOT_CART_PUSHER &&
+        f->building_id == window_building_depot_get_building_id();
+}
+
 const city_overlay *city_overlay_for_storages(void)
 {
     static city_overlay overlay = {
         .type = OVERLAY_STORAGES,
         .show_building = show_building_storages,
-        .show_figure = show_figure_none,
+        .show_figure = show_figure_storages,
         .draw_layer = draw_storage_ids
     };
     return &overlay;

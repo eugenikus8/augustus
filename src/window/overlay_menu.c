@@ -648,6 +648,10 @@ void window_overlay_menu_update(void)
 
 const uint8_t *get_current_overlay_text(void)
 {
+    // the storage overlay is set by the depot window and has no menu entry
+    if (game_state_overlay() == OVERLAY_STORAGES) {
+        return translation_for(TR_OVERLAY_STORAGES);
+    }
     const overlay_menu_entry overlay_item = find_overlay(overlay_menu, data.selected_overlay_id);
     return get_overlay_text(&overlay_item);
 }

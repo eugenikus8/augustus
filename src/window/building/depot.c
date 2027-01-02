@@ -148,7 +148,7 @@ static generic_button depot_order_buttons[] = {
     {40, 112,  22, ROW_HEIGHT, copy_settings},
     {63, 112,  22, ROW_HEIGHT, paste_settings},
     {100, 112, 130, ROW_HEIGHT, depot_recall_all_cart_pushers},
-    {233, 112, 130, ROW_HEIGHT, depot_deliver_all_cart_pushers},
+    {233, 112, 130, ROW_HEIGHT, depot_deliver_all_cart_pushers},  
     {100, 56,  22, ROW_HEIGHT, order_clear_source, 0, 11},
     {100, 82,  22, ROW_HEIGHT, order_clear_destination, 0, 12},
 };
@@ -301,6 +301,11 @@ void window_building_depot_init_main(int building_id)
     city_resource_determine_available(1);
     data.advanced_mode = config_get(CONFIG_GP_CH_CART_DEPOT_ADVANCED);
     calculate_available_storages(building_id);
+}
+
+int window_building_depot_get_building_id(void)
+{
+    return data.depot_building_id;
 }
 
 void window_building_depot_init_resource_selection(void)
