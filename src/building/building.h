@@ -333,6 +333,8 @@ void building_make_immune_cheat(void);
 
 int building_is_close_to_water(const building *b);
 
+void building_remove_phantoms(void);
+
 void building_save_state(buffer *buf, buffer *highest_id, buffer *highest_id_ever,
                          buffer *sequence, buffer *corrupt_houses);
 

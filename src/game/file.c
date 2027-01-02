@@ -299,6 +299,7 @@ static void initialize_saved_game(void)
     city_view_init();
 
     map_routing_update_all();
+    building_remove_phantoms();
 
     map_orientation_update_buildings();
     figure_route_clean();

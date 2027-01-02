@@ -1121,6 +1121,29 @@ unsigned char building_stockpiling_toggle(building *b)
     return b->data.industry.is_stockpiling;
 }
 
+void building_remove_phantoms(void)
+{
+    for (int i = 1; i < building_count(); i++) {
+        building *b = building_get(i);
+        if ((b->state != BUILDING_STATE_IN_USE && b->state != BUILDING_STATE_MOTHBALLED) || !b->size ||
+            building_properties_for_type(b->type)->shared || b->type == BUILDING_HIPPODROME ||
+            b->type == BUILDING_LOW_BRIDGE || b->type == BUILDING_SHIP_BRIDGE) {
+            continue;
+        }
+        int on_map = 0;
+        for (int dy = 0; dy < b->size && !on_map; dy++) {
+            for (int dx = 0; dx < b->size && !on_map; dx++) {
+                on_map = map_building_at(map_grid_offset(b->x + dx, b->y + dy)) == (unsigned) i;
+            }
+        }
+        if (!on_map) {
+            b->state = BUILDING_STATE_DELETED_BY_GAME;
+        }
+    }
+    building_update_state();
+}
+
+
 int building_get_levy(const building *b)
 {
     int levy = b->monthly_levy;
@@ -1136,7 +1159,6 @@ int building_get_levy(const building *b)
     if (b->prev_part_building_id) {
         return 0;
     }
-
 
     // Pantheon base bonus
     if (building_monument_working(BUILDING_PANTHEON) &&
