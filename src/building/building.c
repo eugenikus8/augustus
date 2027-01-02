@@ -840,7 +840,7 @@ void building_update_state(void)
         }
 
         // patch the phantom bridge entry in the buildings array after a bridge deletion
-        if ((b->type == BUILDING_LOW_BRIDGE || b->type == BUILDING_SHIP_BRIDGE) 
+        if ((b->type == BUILDING_LOW_BRIDGE || b->type == BUILDING_SHIP_BRIDGE)
             && (b->state == BUILDING_STATE_IN_USE || b->state == BUILDING_STATE_MOTHBALLED)
             && (map_building_at(b->grid_offset) != b->id)) {
                 b->state = BUILDING_STATE_UNUSED;
@@ -1146,6 +1146,7 @@ unsigned char building_stockpiling_toggle(building *b)
     return b->data.industry.is_stockpiling;
 }
 
+//fix #1994
 void building_remove_phantoms(void)
 {
     for (int i = 1; i < building_count(); i++) {
@@ -1167,7 +1168,6 @@ void building_remove_phantoms(void)
     }
     building_update_state();
 }
-
 
 int building_get_levy(const building *b)
 {
